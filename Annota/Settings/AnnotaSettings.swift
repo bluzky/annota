@@ -45,12 +45,28 @@ struct CanvasSettings: Codable, Equatable {
     var minZoom: Double = 0.1
     var maxZoom: Double = 5.0
     var snapToGrid: Bool = false
+    var smartGuides: Bool = true
 
     enum CodingKeys: String, CodingKey {
         case defaultZoom = "default_zoom"
         case minZoom = "min_zoom"
         case maxZoom = "max_zoom"
         case snapToGrid = "snap_to_grid"
+        case smartGuides = "smart_guides"
+    }
+
+    init() {}
+
+    // Missing keys fall back to defaults, so settings files written before a key
+    // existed still load instead of being replaced with defaults.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let d = CanvasSettings()
+        defaultZoom = try c.decodeIfPresent(Double.self, forKey: .defaultZoom) ?? d.defaultZoom
+        minZoom = try c.decodeIfPresent(Double.self, forKey: .minZoom) ?? d.minZoom
+        maxZoom = try c.decodeIfPresent(Double.self, forKey: .maxZoom) ?? d.maxZoom
+        snapToGrid = try c.decodeIfPresent(Bool.self, forKey: .snapToGrid) ?? d.snapToGrid
+        smartGuides = try c.decodeIfPresent(Bool.self, forKey: .smartGuides) ?? d.smartGuides
     }
 }
 

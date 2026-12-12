@@ -131,6 +131,7 @@ struct CanvasSettingsTab: View {
 
             Section("Snapping") {
                 Toggle("Snap to Grid", isOn: settings.binding(for: \.canvas.snapToGrid))
+                Toggle("Smart Alignment Guides", isOn: settings.binding(for: \.canvas.smartGuides))
             }
         }
         .formStyle(.grouped)
