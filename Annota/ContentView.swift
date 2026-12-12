@@ -54,6 +54,12 @@ struct ContentView: View {
                 Spacer()
             }
         }
+        // Reset view / zoom out / zoom in, bottom left
+        .overlay(alignment: .bottomLeading) {
+            ZoomControlsView()
+                .padding(.leading, 16)
+                .padding(.bottom, 16)
+        }
         // Floating panel over the canvas, so the canvas and toolbar never move
         .overlay(alignment: .topTrailing) {
             inspectorOverlay
@@ -62,6 +68,13 @@ struct ContentView: View {
         .toolbar {
             // Copy and export, next to the pin button (same actions as the File menu)
             ToolbarItemGroup(placement: .primaryAction) {
+                Button {
+                    AppState.shared.zoomToFit()
+                } label: {
+                    Label("Zoom to Fit", systemImage: "arrow.up.left.and.down.right.magnifyingglass")
+                }
+                .help("Zoom to Fit: show all drawings (⇧1). Reset View: ⌘0")
+
                 Button {
                     AppState.shared.copyToClipboard()
                 } label: {
@@ -480,6 +493,12 @@ struct ContentView: View {
                     viewModel.deleteSelected()
                     return nil
                 }
+            }
+
+            // ⇧1 zooms to fit all objects (like Excalidraw)
+            if modifiers == .shift, event.keyCode == 18 { // the "1" key
+                AppState.shared.zoomToFit()
+                return nil
             }
 
             // B pins/unpins the property panel. Like all quick keys this only runs

@@ -21,6 +21,7 @@
 		468734D0E3830F9EB0595566 /* AnnotaUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D71847ACCD63C37F604B1E4E /* AnnotaUITests.swift */; };
 		47B323CCC33CB45B31A3BAF1 /* TOML in Frameworks */ = {isa = PBXBuildFile; productRef = A9301E547A076ADC73EEB47C /* TOML */; };
 		488E54D28DCE8425D192B45C /* RotationMathTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 71ECC854C628104D871D2BFF /* RotationMathTests.swift */; };
+		490D392A42004F5EE5479B29 /* ZoomControlsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D848C8C5D8526EB0601177F6 /* ZoomControlsView.swift */; };
 		4E61DD7FF2D30A54CF766FA8 /* ShapePickerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D510B2D83D9158CE9722AFE /* ShapePickerView.swift */; };
 		5059CD553DED74F6DB846E64 /* SettingsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A148D0D5998DDA4889945A75 /* SettingsTests.swift */; };
 		548A73B453A0AFCDC3510117 /* FileWatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = F362D7F4F85FFAF884475405 /* FileWatcher.swift */; };
@@ -107,6 +108,7 @@
 		D37034480E7A2543D768EE29 /* ViewportStateTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ViewportStateTests.swift; sourceTree = "<group>"; };
 		D69B2AE41528B102CA488CA5 /* SettingsManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsManager.swift; sourceTree = "<group>"; };
 		D71847ACCD63C37F604B1E4E /* AnnotaUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnnotaUITests.swift; sourceTree = "<group>"; };
+		D848C8C5D8526EB0601177F6 /* ZoomControlsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ZoomControlsView.swift; sourceTree = "<group>"; };
 		D95A4CA23CA2C4C2914AF1CF /* ToolbarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToolbarView.swift; sourceTree = "<group>"; };
 		DA5C18244C538AF63979F87E /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		DCDD6AEB4E2041D43166F1BE /* TooltipModifier.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TooltipModifier.swift; sourceTree = "<group>"; };
@@ -171,6 +173,7 @@
 				D95A4CA23CA2C4C2914AF1CF /* ToolbarView.swift */,
 				DCDD6AEB4E2041D43166F1BE /* TooltipModifier.swift */,
 				7364B81C1C6E83BB1BD52642 /* ValueInputView.swift */,
+				D848C8C5D8526EB0601177F6 /* ZoomControlsView.swift */,
 				A279BE798BE3E748E226F053 /* Inspector */,
 				09E5EE70B75FA4DD2FF72C6D /* Settings */,
 			);
@@ -411,6 +414,7 @@
 				C7ED5564B6F8FB221C9820AC /* TooltipModifier.swift in Sources */,
 				EA37E27F8616B667D4824E9B /* UTType+Annota.swift in Sources */,
 				2C95D9F66B42D966815C11C7 /* ValueInputView.swift in Sources */,
+				490D392A42004F5EE5479B29 /* ZoomControlsView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

@@ -224,6 +224,7 @@ struct PropertyPanelView: View {
         return StepFont(
             size: sizes.count == 1 ? sizes.first : nil,
             setSize: { fontSize in
+                attributeStore.updateAttribute(for: .stepNumber, key: ObjectAttributes.fontSize, value: fontSize)
                 let diameter = fontSize * Self.stepDiameterPerFontSize
                 transformSelection {
                     for step in steps {
@@ -239,8 +240,41 @@ struct PropertyPanelView: View {
             },
             setColor: { color in
                 viewModel.updateSelected([ObjectAttributes.customAttributes: ["textColor": color]])
+                attributeStore.updateAttribute(for: .stepNumber, key: ObjectAttributes.textColor, value: color)
             }
         )
+    }
+
+    // MARK: - Remember for next drawing
+
+    /// The tool that draws objects like this one, so edits to a selected object
+    /// become that tool's defaults for the next object drawn.
+    static func tool(for object: AnyCanvasObject) -> DrawingTool? {
+        if let shape = object.asType(ShapeObject.self) { return DrawingTool(id: shape.toolId) }
+        if let line = object.asType(LineObject.self) { return line.isArrow ? .arrow : .line }
+        if object.asType(PencilObject.self) != nil { return .pencil }
+        if object.asType(HighlightObject.self) != nil { return .highlight }
+        if object.asType(TextObject.self) != nil { return .text }
+        if object.asType(StepNumberObject.self) != nil { return .stepNumber }
+        return nil
+    }
+
+    /// Store a property edited on the selection as the default of each tool
+    /// that draws the selected kinds of object.
+    private func rememberForNextDrawing(_ key: String, _ value: Any, from objects: [AnyCanvasObject]) {
+        let tools = Set(objects.compactMap(Self.tool(for:)))
+        for tool in tools {
+            if key == ObjectAttributes.customAttributes, let custom = value as? [String: Any] {
+                // Merge, so e.g. a corner radius doesn't wipe a tool's arrowheads
+                for (customKey, customValue) in custom {
+                    attributeStore.updateCustomAttribute(for: tool, key: customKey, value: customValue)
+                }
+            } else {
+                attributeStore.updateAttribute(for: tool, key: key, value: value)
+            }
+        }
+        // If the active tool was one of them, it uses the new defaults right away
+        attributeStore.sync(to: viewModel)
     }
 
     // MARK: - Selection
@@ -260,7 +294,10 @@ struct PropertyPanelView: View {
             showTextBackground: objects.allSatisfy { $0.asType(TextObject.self) != nil },
             showEdges: objects.allSatisfy { $0.asType(ShapeObject.self)?.supportsBorderRadius ?? false },
             stepFont: selectedStepFont(objects),
-            set: { key, value in viewModel.updateSelected([key: value]) }
+            set: { key, value in
+                viewModel.updateSelected([key: value])
+                rememberForNextDrawing(key, value, from: objects)
+            }
         )
 
         Group {

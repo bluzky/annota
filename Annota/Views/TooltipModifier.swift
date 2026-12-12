@@ -84,7 +84,17 @@ private final class TooltipWindow: NSPanel {
         )
 
         // Position centered below the source view in screen coordinates
-        let midX = rect.midX - size.width / 2
+        // Centered on the source view, but kept inside the window (and screen)
+        // so tooltips of controls near an edge aren't cut off
+        var bounds = parentWindow.frame
+        if let screen = parentWindow.screen {
+            bounds = bounds.intersection(screen.visibleFrame)
+        }
+        let margin: CGFloat = 4
+        let midX = min(
+            max(rect.midX - size.width / 2, bounds.minX + margin),
+            bounds.maxX - size.width - margin
+        )
         var originY = rect.minY - size.height - 4
         // Flip above the source view when there is no room below it (e.g. bottom toolbar)
         if originY < parentWindow.frame.minY {

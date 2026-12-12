@@ -84,7 +84,7 @@ class ToolAttributeStore: ObservableObject {
     /// Update a single attribute for a tool
     func updateAttribute(for tool: DrawingTool, key: String, value: Any) {
         let storageKey = attributeKey(for: tool)
-        var attrs = toolAttributes[storageKey] ?? Self.defaultAttributes
+        var attrs = attributes(for: tool) // keeps per-tool default overrides
         attrs[key] = value
         toolAttributes[storageKey] = attrs
     }
@@ -97,7 +97,7 @@ class ToolAttributeStore: ObservableObject {
     /// Update a custom attribute within the customAttributes namespace
     func updateCustomAttribute(for tool: DrawingTool, key: String, value: Any) {
         let storageKey = attributeKey(for: tool)
-        var attrs = toolAttributes[storageKey] ?? Self.defaultAttributes
+        var attrs = attributes(for: tool) // keeps per-tool default overrides
         var customAttrs = (attrs[ObjectAttributes.customAttributes] as? [String: Any]) ?? [:]
         customAttrs[key] = value
         attrs[ObjectAttributes.customAttributes] = customAttrs
