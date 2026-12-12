@@ -8,6 +8,7 @@
 //
 
 import Foundation
+import SwiftUI
 import AppKit
 import UniformTypeIdentifiers
 import os.log
@@ -21,6 +22,61 @@ final class AppState {
     private init() {}
 
     weak var canvasViewModel: CanvasViewModel?
+
+    // MARK: - View
+
+    /// Back to the canvas origin at 100%.
+    func resetView() {
+        guard let viewModel = canvasViewModel else { return }
+        withAnimation(.easeInOut(duration: 0.25)) {
+            viewModel.resetViewport()
+        }
+    }
+
+    /// Zoom factor for one zoom in / zoom out step
+    static let zoomStep: CGFloat = 1.25
+
+    /// Zoom around the center of the canvas.
+    func zoom(by factor: CGFloat) {
+        guard let viewModel = canvasViewModel else { return }
+        let size = viewModel.canvasSize
+        let center = CGPoint(x: size.width / 2, y: size.height / 2)
+        withAnimation(.easeInOut(duration: 0.15)) {
+            viewModel.zoomViewport(by: factor, around: center)
+        }
+    }
+
+    /// Pan and zoom so every object is visible, centered in the area not covered
+    /// by the title bar and the bottom toolbar. Never zooms in past 100%.
+    /// With an empty canvas this resets the view instead.
+    func zoomToFit() {
+        guard let viewModel = canvasViewModel else { return }
+        let bounds = viewModel.objects
+            .map { $0.boundingBox() }
+            .reduce(CGRect.null) { $0.union($1) }
+        let canvas = viewModel.canvasSize
+        guard !bounds.isNull, bounds.width > 0 || bounds.height > 0,
+              canvas.width > 0, canvas.height > 0 else {
+            resetView()
+            return
+        }
+
+        // Free area: margins, title bar on top, toolbar at the bottom
+        let visible = CGRect(x: 48, y: 56, width: canvas.width - 96, height: canvas.height - 56 - 110)
+        let scale = min(
+            visible.width / max(bounds.width, 1),
+            visible.height / max(bounds.height, 1),
+            1.0
+        )
+        let clamped = max(scale, ViewportState.minScale)
+        let offset = CGPoint(
+            x: visible.midX - bounds.midX * clamped,
+            y: visible.midY - bounds.midY * clamped
+        )
+        withAnimation(.easeInOut(duration: 0.25)) {
+            viewModel.viewport = ViewportState(offset: offset, scale: clamped)
+        }
+    }
 
     // MARK: - Export
 

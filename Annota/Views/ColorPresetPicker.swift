@@ -8,7 +8,7 @@
 import SwiftUI
 
 // Row 1: lighter colors + white
-private let lightPresets: [(name: String, color: Color)] = [
+let lightPresets: [(name: String, color: Color)] = [
     ("Grey", Color(hex: 0x9FA8B2)),
     ("Light Red", Color(hex: 0xF87777)),
     ("Yellow", Color(hex: 0xF1AC4B)),
@@ -19,7 +19,7 @@ private let lightPresets: [(name: String, color: Color)] = [
 ]
 
 // Row 2: darker colors + custom
-private let darkPresets: [(name: String, color: Color)] = [
+let darkPresets: [(name: String, color: Color)] = [
     ("Black", Color(hex: 0x1D1D1D)),
     ("Red", Color(hex: 0xE03131)),
     ("Orange", Color(hex: 0xE16919)),

@@ -115,6 +115,9 @@ struct ToolKeySettings: Codable, Equatable {
     var line: String = "f"
     var arrow: String = "a"
     var pencil: String = "d"
+    var highlight: String = "g"
+    var stepNumber: String = "n"
+    var pixelate: String = "p"
 }
 
 // MARK: - Command Key Bindings (modifier + key — triggers an action)

@@ -22,11 +22,13 @@ struct AnnotaApp: App {
                 .preferredColorScheme(.light)
                 .environmentObject(settings)
         }
+        .windowToolbarStyle(.unifiedCompact)
         .commands {
             CommandGroup(replacing: .newItem) { }
             EditCommands()
             CanvasFileCommands()
             ArrangeCommands()
+            InspectorCommands()
         }
 
         Settings {
@@ -67,6 +69,11 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         registry.register(LineTool.manifest)
         registry.register(PencilTool.manifest)
         registry.register(TextTool.manifest)
+
+        // Annotation tools
+        registry.register(HighlightTool.manifest)
+        registry.register(StepNumberTool.manifest)
+        registry.register(PixelateTool())
 
         // ImageObject has no toolbar tool — register views and codable support directly.
         registry.register(ImageObject.objectManifest)

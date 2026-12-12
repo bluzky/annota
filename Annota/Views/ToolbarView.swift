@@ -14,24 +14,57 @@ struct ToolbarView: View {
     @EnvironmentObject var settings: SettingsManager<AnnotaSettings>
     /// Tracks the last-used shape tool so clicking the shape button re-selects it.
     @Binding var lastShapeTool: DrawingTool
+    /// On: tools stay active after drawing. Off: drawing switches back to Select.
+    @AppStorage("toolLocked") private var toolLocked = false
+    /// Quick key for the lock toggle (handled in ContentView's key monitor)
+    static let lockKey = "x"
 
     private var keys: ToolKeySettings { settings.current.toolKeys }
 
     var body: some View {
-        HStack(spacing: 4) {
+        HStack(spacing: 10) {
+            lockButton
+            Divider().frame(height: 24)
             toolButton(.select, icon: "pointer.arrow", label: "Select", key: keys.select)
             toolButton(.hand, icon: "hand.raised", label: "Hand", key: keys.hand)
             shapePickerButton
             toolButton(.line, icon: "line.diagonal", label: "Line", key: keys.line)
             toolButton(.arrow, icon: "arrow.right", label: "Arrow", key: keys.arrow)
             toolButton(.pencil, icon: "pencil", label: "Freehand", key: keys.pencil)
+            toolButton(.highlight, icon: "highlighter", label: "Highlight", key: keys.highlight)
             toolButton(.text, icon: "textformat", label: "Text", key: keys.text)
+            toolButton(.stepNumber, icon: "number.circle", label: "Step Number", key: keys.stepNumber)
+            toolButton(.pixelate, icon: "squareshape.dotted.split.2x2", label: "Pixelate", key: keys.pixelate)
         }
-        .padding(.horizontal, 6)
+        .padding(.horizontal, 10)
         .padding(.vertical, 6)
         .background(Color(nsColor: .controlBackgroundColor))
-        .cornerRadius(8)
+        .cornerRadius(10)
         .shadow(color: Color.black.opacity(0.1), radius: 2, x: 0, y: 1)
+    }
+
+    /// Toggles whether a drawing tool stays active after each shape is drawn.
+    private var lockButton: some View {
+        VStack(spacing: 1) {
+            Button {
+                toolLocked.toggle()
+            } label: {
+                Image(systemName: toolLocked ? "lock.fill" : "lock.open")
+                    .font(.system(size: 14))
+                    .frame(width: 28, height: 28)
+                    .contentShape(Rectangle())
+                    .background(toolLocked ? Color.accentColor.opacity(0.2) : Color.clear)
+                    .cornerRadius(6)
+            }
+            .buttonStyle(.plain)
+            .tooltip(toolLocked ? "Tool Locked: keep drawing (X)" : "Tool Unlocked: select after drawing (X)")
+            .accessibilityLabel("Keep Tool Active")
+            .accessibilityAddTraits(toolLocked ? .isSelected : [])
+
+            Text(Self.lockKey.uppercased())
+                .font(.system(size: 9, weight: .medium))
+                .foregroundStyle(.secondary.opacity(0.5))
+        }
     }
 
     private var activeShapeIcon: String {

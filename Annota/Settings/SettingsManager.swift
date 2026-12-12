@@ -20,6 +20,13 @@ final class SettingsManager<Settings: Codable & Equatable>: ObservableObject {
     private var saveTask: Task<Void, Never>?
     private let saveDebounceInterval: Duration = .milliseconds(500)
 
+    // Explicit deinit works around a Swift 6.3.3 optimizer crash
+    // (EarlyPerfInliner) on the synthesized deinit of this generic,
+    // @MainActor-isolated, ObservableObject-conforming class in Release
+    // builds. No cleanup needed: `fileWatcher` and `saveTask` are torn
+    // down by their own deinit/cancellation-on-dealloc semantics.
+    deinit {}
+
     init(defaults: Settings, storage: SettingsStorage) {
         self.defaults = defaults
         self.storage = storage
