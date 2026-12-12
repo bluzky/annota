@@ -30,6 +30,7 @@
 		66B0CB3077B113CDE89B7310 /* InspectorCommands.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3DF465EE034967BAC2543D1E /* InspectorCommands.swift */; };
 		672FE6CB54A8355159530F33 /* ClipboardTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6BEF048B95F91DA626B90C99 /* ClipboardTests.swift */; };
 		6B26B8BD2AB345A555CB873E /* SelectionBoxTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B95CE179214FDE6AAF229C2 /* SelectionBoxTests.swift */; };
+		6E1BF09C3474395D6B413510 /* PathObjectTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A75AEEC716EC33F6A4672CA1 /* PathObjectTests.swift */; };
 		6FD499B005B2EBD3E3475633 /* ColorPresetPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 27B655BC08EEBD77DF1F3884 /* ColorPresetPicker.swift */; };
 		7E1A12B4D4A10A7F097B62F1 /* SettingsStorage.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0A75A94ABC5223A3A5AE2C6 /* SettingsStorage.swift */; };
 		832B970BCD73556C5896881D /* EditCommands.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC3E85125FF4657E3FE31B70 /* EditCommands.swift */; };
@@ -96,6 +97,7 @@
 		92C1786094BB61FFD8606B27 /* Item.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Item.swift; sourceTree = "<group>"; };
 		A0A75A94ABC5223A3A5AE2C6 /* SettingsStorage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsStorage.swift; sourceTree = "<group>"; };
 		A148D0D5998DDA4889945A75 /* SettingsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsTests.swift; sourceTree = "<group>"; };
+		A75AEEC716EC33F6A4672CA1 /* PathObjectTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PathObjectTests.swift; sourceTree = "<group>"; };
 		A903FF466CD1B0CC9BA72163 /* AnnotaTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = AnnotaTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		AFF5A4B898F7C1E1EA58E0D7 /* AnnotaTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnnotaTests.swift; sourceTree = "<group>"; };
 		B26D3340C0B87E1E0CD468DA /* AnnotaSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnnotaSettings.swift; sourceTree = "<group>"; };
@@ -195,6 +197,7 @@
 				AFF5A4B898F7C1E1EA58E0D7 /* AnnotaTests.swift */,
 				6BEF048B95F91DA626B90C99 /* ClipboardTests.swift */,
 				7AD073BB5E98FCF51413A029 /* LineObjectTests.swift */,
+				A75AEEC716EC33F6A4672CA1 /* PathObjectTests.swift */,
 				BEF285366CE517942C9C47D1 /* PencilObjectTests.swift */,
 				153B906D95784865C1286DCA /* ResizeMathTests.swift */,
 				71ECC854C628104D871D2BFF /* RotationMathTests.swift */,
@@ -425,6 +428,7 @@
 				D179CD388847F978DD541E4C /* AnnotaTests.swift in Sources */,
 				672FE6CB54A8355159530F33 /* ClipboardTests.swift in Sources */,
 				CE33F9CA90EE6E808CC79658 /* LineObjectTests.swift in Sources */,
+				6E1BF09C3474395D6B413510 /* PathObjectTests.swift in Sources */,
 				43067032E3037E0358D262E5 /* PencilObjectTests.swift in Sources */,
 				0127E1164F922726BB7C683F /* ResizeMathTests.swift in Sources */,
 				488E54D28DCE8425D192B45C /* RotationMathTests.swift in Sources */,

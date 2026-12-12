@@ -18,6 +18,8 @@ struct ToolbarView: View {
     @AppStorage("toolLocked") private var toolLocked = false
     /// Quick key for the lock toggle (handled in ContentView's key monitor)
     static let lockKey = "x"
+    /// Quick key for the path tool (fixed; not in settings yet)
+    static let pathKey = "e"
 
     private var keys: ToolKeySettings { settings.current.toolKeys }
 
@@ -30,6 +32,7 @@ struct ToolbarView: View {
             shapePickerButton
             toolButton(.line, icon: "line.diagonal", label: "Line", key: keys.line)
             toolButton(.arrow, icon: "arrow.right", label: "Arrow", key: keys.arrow)
+            toolButton(.path, icon: "point.topleft.down.to.point.bottomright.curvepath", label: "Path", key: Self.pathKey)
             toolButton(.pencil, icon: "pencil", label: "Freehand", key: keys.pencil)
             toolButton(.highlight, icon: "highlighter", label: "Highlight", key: keys.highlight)
             toolButton(.text, icon: "textformat", label: "Text", key: keys.text)

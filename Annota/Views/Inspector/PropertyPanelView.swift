@@ -116,6 +116,9 @@ struct PropertyPanelView: View {
             return ToolSections(stroke: true, text: true) // label text
         case .pencil, .highlight:
             return ToolSections(stroke: true)
+        case .path:
+            // Background applies to paths closed on their first point
+            return ToolSections(stroke: true, fill: true)
         case .text:
             return ToolSections(text: true, textAlign: true)
         case .stepNumber:
@@ -253,6 +256,7 @@ struct PropertyPanelView: View {
         if let shape = object.asType(ShapeObject.self) { return DrawingTool(id: shape.toolId) }
         if let line = object.asType(LineObject.self) { return line.isArrow ? .arrow : .line }
         if object.asType(PencilObject.self) != nil { return .pencil }
+        if object.asType(PathObject.self) != nil { return .path }
         if object.asType(HighlightObject.self) != nil { return .highlight }
         if object.asType(TextObject.self) != nil { return .text }
         if object.asType(StepNumberObject.self) != nil { return .stepNumber }
@@ -287,7 +291,9 @@ struct PropertyPanelView: View {
         let context = AttributeContext(
             attributes: viewModel.cachedSelectionAttributes,
             showStroke: capabilities.supports(.stroke),
-            showFill: capabilities.supports(.fill),
+            // Open paths can't show a fill, so no Background for them
+            showFill: capabilities.supports(.fill)
+                && !objects.allSatisfy { $0.asType(PathObject.self).map { !$0.isClosed } ?? false },
             showText: capabilities.supports(.textContent),
             canAlignText: capabilities.supports(.textAlignment),
             strokeWidths: objects.allSatisfy { $0.asType(HighlightObject.self) != nil } ? Self.markerWidths : Self.penWidths,
