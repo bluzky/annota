@@ -147,6 +147,23 @@ struct AnnotaSettingsCodableTests {
         #expect(decoded == original)
     }
 
+    @Test func canvasSettingsMissingSmartGuidesDefaultsToOn() throws {
+        // A settings file written before smart_guides existed must still load
+        let json = #"{"default_zoom": 2.0, "min_zoom": 0.1, "max_zoom": 5.0, "snap_to_grid": true}"#
+        let decoded = try JSONDecoder().decode(CanvasSettings.self, from: Data(json.utf8))
+
+        #expect(decoded.defaultZoom == 2.0)
+        #expect(decoded.snapToGrid == true)
+        #expect(decoded.smartGuides == true)
+    }
+
+    @Test func canvasSettingsSmartGuidesRoundTrip() throws {
+        var original = CanvasSettings()
+        original.smartGuides = false
+        let data = try JSONEncoder().encode(original)
+        #expect(try JSONDecoder().decode(CanvasSettings.self, from: data) == original)
+    }
+
     @Test func allSubstructsRoundTrip() throws {
         let structs: [any (Codable & Equatable)] = [
             UISettings(),
