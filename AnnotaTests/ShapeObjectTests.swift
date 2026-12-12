@@ -207,3 +207,67 @@ struct ShapeObjectTests {
         #expect(!shape.contains(CGPoint(x: 98, y: 2)))
     }
 }
+
+// MARK: - Zero stroke width
+
+@MainActor
+struct ShapeZeroStrokeTests {
+    @Test func strokeWidthZeroIsAppliedToSelectedShape() {
+        let viewModel = CanvasViewModel()
+        let shape = ShapeObject(
+            position: .zero,
+            size: CGSize(width: 100, height: 50),
+            svgPath: "M 0 0 L 1 0 L 1 1 L 0 1 Z",
+            toolId: "rectangle"
+        )
+        let id = viewModel.addObject(shape)
+        viewModel.selectObjectOnly(id: id)
+
+        viewModel.updateSelected([ObjectAttributes.strokeWidth: 0 as CGFloat])
+
+        let updated = viewModel.object(withId: id)?.asType(ShapeObject.self)
+        #expect(updated?.strokeWidth == 0)
+        #expect(updated?.hasStroke == false)
+        #expect(viewModel.cachedSelectionAttributes[ObjectAttributes.strokeWidth] as? CGFloat == 0)
+    }
+}
+
+// MARK: - Rounded rectangles
+
+@MainActor
+struct RoundedRectangleTests {
+    private func rectangle(radius: CGFloat = 0) -> ShapeObject {
+        var shape = ShapeObject(
+            position: .zero,
+            size: CGSize(width: 100, height: 50),
+            svgPath: "M 0,0 L 100,0 L 100,100 L 0,100 Z",
+            toolId: "rectangle"
+        )
+        shape.borderRadius = radius
+        return shape
+    }
+
+    @Test func roundedCornerIsOutsideThePath() {
+        let rect = CGRect(x: 0, y: 0, width: 100, height: 50)
+        #expect(rectangle(radius: 0).cgPath(in: rect).contains(CGPoint(x: 0.5, y: 0.5)))
+        #expect(!rectangle(radius: 12).cgPath(in: rect).contains(CGPoint(x: 0.5, y: 0.5)))
+    }
+
+    @Test func radiusSurvivesSaveAndCopy() throws {
+        let data = try JSONEncoder().encode(rectangle(radius: 12))
+        let decoded = try JSONDecoder().decode(ShapeObject.self, from: data)
+        #expect(decoded.borderRadius == 12)
+        #expect(decoded.copied(newId: UUID(), zIndex: 1, offset: .zero).borderRadius == 12)
+    }
+
+    @Test func radiusCanBeSetOnSelection() {
+        let viewModel = CanvasViewModel()
+        let id = viewModel.addObject(rectangle())
+        viewModel.selectObjectOnly(id: id)
+        #expect((viewModel.cachedSelectionAttributes[ObjectAttributes.customAttributes] as? [String: Any])?["borderRadius"] as? CGFloat == 0)
+
+        viewModel.updateSelected([ObjectAttributes.customAttributes: ["borderRadius": 12 as CGFloat]])
+
+        #expect(viewModel.object(withId: id)?.asType(ShapeObject.self)?.borderRadius == 12)
+    }
+}

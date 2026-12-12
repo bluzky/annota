@@ -16,33 +16,82 @@ struct ContentView: View {
     @EnvironmentObject private var settings: SettingsManager<AnnotaSettings>
     @State private var keyMonitor: Any?
     @State private var lastShapeTool: DrawingTool = .rectangle
+    @AppStorage("pinInspector") private var showInspector = false
+    @State private var isPeekingInspector = false
+    @State private var hidePeekTask: Task<Void, Never>?
+    /// Toolbar lock: on keeps the drawing tool active, off returns to Select
+    @AppStorage("toolLocked") private var toolLocked = false
+    /// Objects just drawn with the text tool, selected once editing ends
+    @State private var pendingDrawnIds: [UUID] = []
 
     var body: some View {
         ZStack(alignment: .top) {
             // Canvas fills the entire space
             CanvasView(viewModel: viewModel)
                 .frame(minWidth: 800, minHeight: 600)
+                // Draw the canvas under the transparent title bar
+                .ignoresSafeArea(.container, edges: .top)
+                .onContinuousHover { phase in
+                    // Pointer back on the canvas: put the peeking panel away
+                    if case .active = phase, isPeekingInspector { scheduleHidePeek() }
+                }
 
-            // Floating toolbars overlaid on top
+            // Floating toolbars overlaid at the bottom
             HStack {
                 Spacer()
                 VStack(spacing: 4) {
-                    // Main toolbar - floating with top spacing
-                    ToolbarView(viewModel: viewModel, toolRegistry: toolRegistry, lastShapeTool: $lastShapeTool)
-                        .padding(.top, 12)
+                    Spacer()
 
-                    // Sub toolbar - floating directly below main toolbar (no spacing)
-                    // Only show when there's content to display
+                    // Shape picker strip above the main toolbar while a shape tool is active
                     if showSubToolbar {
-                        SubToolbarView(viewModel: viewModel, toolRegistry: toolRegistry, attributeStore: attributeStore, lastShapeTool: $lastShapeTool)
+                        SubToolbarView(viewModel: viewModel, lastShapeTool: $lastShapeTool)
                     }
 
-                    Spacer()
+                    // Main toolbar - floating at the bottom of the window
+                    ToolbarView(viewModel: viewModel, toolRegistry: toolRegistry, lastShapeTool: $lastShapeTool)
+                        .padding(.bottom, 16)
                 }
                 Spacer()
             }
         }
+        // Floating panel over the canvas, so the canvas and toolbar never move
+        .overlay(alignment: .topTrailing) {
+            inspectorOverlay
+        }
         .frame(minWidth: 800, minHeight: 600)
+        .toolbar {
+            // Copy and export, next to the pin button (same actions as the File menu)
+            ToolbarItemGroup(placement: .primaryAction) {
+                Button {
+                    AppState.shared.copyToClipboard()
+                } label: {
+                    Label("Copy Image", systemImage: "doc.on.doc")
+                }
+                .help("Copy Image to Clipboard (⇧⌘C)")
+                .disabled(viewModel.objects.isEmpty)
+
+                Menu {
+                    Button("Export as PNG…") { AppState.shared.requestExport(format: .png) }
+                    Button("Export as JPEG…") { AppState.shared.requestExport(format: .jpeg) }
+                } label: {
+                    Label("Export", systemImage: "square.and.arrow.up")
+                }
+                .menuIndicator(.hidden)
+                .help("Export Image (⇧⌘E for PNG)")
+                .disabled(viewModel.objects.isEmpty)
+            }
+
+            ToolbarItem(placement: .primaryAction) {
+                Button {
+                    showInspector.toggle()
+                } label: {
+                    Label("Inspector", systemImage: "sidebar.trailing")
+                }
+                .help(showInspector ? "Unpin Inspector (B)" : "Pin Inspector (B)")
+                .keyboardShortcut("i", modifiers: [.command, .option])
+            }
+        }
+        .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
         .navigationTitle(windowTitle)
         .focusedSceneObject(viewModel)
         .onAppear {
@@ -50,7 +99,30 @@ struct ContentView: View {
             attributeStore.sync(to: viewModel)
             installKeyMonitor()
         }
+        .onChange(of: hasSelection) { _, selected in
+            if !selected {
+                hidePeekTask?.cancel()
+                isPeekingInspector = false
+            }
+        }
+        .onChange(of: showInspector) { _, _ in
+            hidePeekTask?.cancel()
+            isPeekingInspector = false
+        }
+        .onChange(of: viewModel.objects.count) { oldCount, newCount in
+            handleObjectsAdded(count: newCount - oldCount)
+        }
+        .onChange(of: viewModel.isAnyObjectEditing) { _, editing in
+            // Text drawn with the tool: switch to Select only after typing ends
+            if !editing, !pendingDrawnIds.isEmpty {
+                finishDrawing(pendingDrawnIds)
+            }
+        }
         .onChange(of: viewModel.selectedTool) { _, newTool in
+            // A manual tool switch cancels a pending return to Select
+            pendingDrawnIds = []
+            hidePeekTask?.cancel()
+            isPeekingInspector = false
             attributeStore.sync(to: viewModel)
             // Track the last-used shape tool
             if toolRegistry.tool(for: newTool)?.category == .shape {
@@ -69,6 +141,154 @@ struct ContentView: View {
         }
     }
 
+    // MARK: - Text editing
+
+    /// Commit in-place text editing and leave the edited object selected with
+    /// the Select tool active. Empty new text objects are discarded by the
+    /// framework when editing ends, so only surviving objects get selected.
+    private func commitTextEditing() {
+        let editedIds = viewModel.objects.filter { $0.isEditing }.map(\.id)
+        viewModel.endAllEditing()
+        if viewModel.selectedTool != .select {
+            viewModel.selectedTool = .select // also clears the selection
+        }
+        let remaining = Set(editedIds.filter { viewModel.object(withId: $0) != nil })
+        if !remaining.isEmpty {
+            viewModel.selectMultiple(ids: remaining)
+        }
+    }
+
+    // MARK: - Tool lock
+
+    /// When the tool is unlocked, drawing an object switches back to Select with
+    /// the new object selected. Text waits until editing ends, since switching
+    /// tools would end editing before the user types.
+    private func handleObjectsAdded(count: Int) {
+        let tool = viewModel.selectedTool
+        guard count > 0, !toolLocked, tool != .select, tool != .hand else { return }
+        // New objects get the highest zIndex, so they are last
+        let newObjects = viewModel.objects.suffix(count)
+        let ids = newObjects.map(\.id)
+        if newObjects.contains(where: { $0.isEditing }) {
+            pendingDrawnIds = ids
+        } else {
+            finishDrawing(ids)
+        }
+    }
+
+    private func finishDrawing(_ ids: [UUID]) {
+        pendingDrawnIds = []
+        viewModel.selectedTool = .select
+        // Empty text objects may have been discarded when editing ended
+        let remaining = Set(ids.filter { viewModel.object(withId: $0) != nil })
+        if !remaining.isEmpty {
+            viewModel.selectMultiple(ids: remaining)
+        }
+    }
+
+    // MARK: - Inspector
+
+    private var hasSelection: Bool { viewModel.selectionState.hasSelection }
+
+    private static let panelWidth: CGFloat = 272
+    private static let panelMargin: CGFloat = 12
+    /// How much of an unpinned panel stays visible at the right edge
+    private static let peekWidth: CGFloat = 18
+
+    private enum PanelPlacement { case hidden, peeking, revealed }
+
+    /// - Hand tool: hidden.
+    /// - Select tool: open while something is selected, hidden otherwise.
+    /// - Drawing tools: tucked to the edge (hover to open), or open if pinned
+    ///   with the toolbar button / ⌘E. Hidden for a tool with no settings.
+    private var panelPlacement: PanelPlacement {
+        let tool = viewModel.selectedTool
+        if tool == .hand { return .hidden }
+        if tool == .select { return hasSelection ? .revealed : .hidden }
+        let toolHasSettings = toolRegistry.tool(for: tool).map(PropertyPanelView.hasEditableAttributes) ?? false
+        if !toolHasSettings && !hasSelection { return .hidden }
+        return showInspector || isPeekingInspector ? .revealed : .peeking
+    }
+
+    /// Trailing padding that places the card. Negative values push it past the
+    /// window edge. Animating layout (not .offset) moves the AppKit-backed
+    /// controls inside the panel together with its background.
+    private var panelTrailingPadding: CGFloat {
+        switch panelPlacement {
+        case .revealed: return 0
+        case .peeking: return Self.peekWidth - Self.panelWidth - Self.panelMargin
+        case .hidden: return -(Self.panelWidth + Self.panelMargin + 24) // fully off, shadow included
+        }
+    }
+
+    /// The panel floats over the right side of the canvas while something is
+    /// selected. `showInspector` (toolbar button / ⌥⌘I) pins it open. Unpinned,
+    /// it tucks away leaving a sliver at the right edge; hovering the sliver
+    /// slides it out until the pointer returns to the canvas.
+    private var inspectorOverlay: some View {
+        let placement = panelPlacement
+        return PropertyPanelView(viewModel: viewModel, toolRegistry: toolRegistry, attributeStore: attributeStore)
+            // Tucked away, only the card's edge and grip show, not slivers of its controls
+            .opacity(placement == .revealed ? 1 : 0)
+            .frame(width: Self.panelWidth)
+            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
+            .overlay(
+                RoundedRectangle(cornerRadius: 12)
+                    .strokeBorder(Color.primary.opacity(placement == .peeking ? 0.3 : 0.08), lineWidth: placement == .peeking ? 1.5 : 1)
+            )
+            .overlay(alignment: .leading) {
+                if placement == .peeking {
+                    // Grip so the tucked-away panel reads as something to pull out
+                    Capsule()
+                        .fill(Color.secondary.opacity(0.7))
+                        .frame(width: 4, height: 40)
+                        .padding(.leading, 6)
+                        .transition(.opacity)
+                }
+            }
+            .overlay {
+                if placement == .peeking {
+                    // Tucked away: the sliver only reveals on hover, it doesn't take clicks
+                    RoundedRectangle(cornerRadius: 12)
+                        .fill(Color.white.opacity(0.001))
+                        .onHover { inside in
+                            guard inside else { return }
+                            hidePeekTask?.cancel()
+                            isPeekingInspector = true
+                        }
+                }
+            }
+            .shadow(color: .black.opacity(0.12), radius: 12, y: 2)
+            // Scrolling inside the panel must not pan the canvas
+            .blocksCanvasScroll()
+            // The margin to the window edge belongs to the panel, so hovering it
+            // doesn't count as returning to the canvas (which would tuck the panel
+            // away under the pointer and re-reveal it in a loop)
+            .padding(.trailing, Self.panelMargin)
+            .contentShape(Rectangle())
+            .onHover { inside in
+                if inside { hidePeekTask?.cancel() }
+            }
+            .geometryGroup()
+            .allowsHitTesting(placement != .hidden)
+            .padding(.top, 8)
+            .padding(.trailing, panelTrailingPadding)
+            // Leave room for the bottom toolbar so the two never overlap
+            .padding(.bottom, 80)
+            .animation(.spring(response: 0.32, dampingFraction: 0.88), value: placement)
+    }
+
+    /// Hide after a short grace period so a quick overshoot doesn't close the panel.
+    private func scheduleHidePeek() {
+        guard hidePeekTask == nil || hidePeekTask!.isCancelled else { return }
+        hidePeekTask = Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(300))
+            guard !Task.isCancelled else { return }
+            isPeekingInspector = false
+            hidePeekTask = nil
+        }
+    }
+
     private var windowTitle: String {
         if let url = viewModel.currentFileURL {
             let name = url.deletingPathExtension().lastPathComponent
@@ -77,14 +297,10 @@ struct ContentView: View {
         return "Untitled"
     }
 
-    // Check if sub-toolbar should be displayed
+    // The sub-toolbar only holds the shape picker now
     private var showSubToolbar: Bool {
-        if viewModel.selectionState.hasSelection {
-            return true
-        }
-        // Check if current tool has relevant attributes to display
-        let tool = toolRegistry.tool(for: viewModel.selectedTool)
-        return tool?.category == .shape || tool?.category == .drawing || tool?.category == .annotation
+        !viewModel.selectionState.hasSelection
+            && toolRegistry.tool(for: viewModel.selectedTool)?.category == .shape
     }
 
     // MARK: - Keyboard Shortcuts
@@ -101,6 +317,9 @@ struct ContentView: View {
             keys.line: .line,
             keys.arrow: .arrow,
             keys.pencil: .pencil,
+            keys.highlight: .highlight,
+            keys.stepNumber: .stepNumber,
+            keys.pixelate: .pixelate,
         ]
     }
 
@@ -144,8 +363,17 @@ struct ContentView: View {
     private func installKeyMonitor() {
         guard keyMonitor == nil else { return }
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
-            // Let text fields handle their own keyboard input
-            if viewModel.isAnyObjectEditing {
+            // Escape while editing text (text object, shape text, line/arrow label):
+            // commit the text, switch to Select and keep the edited object selected
+            if event.keyCode == 53, viewModel.isAnyObjectEditing {
+                commitTextEditing()
+                return nil
+            }
+
+            // Let text fields handle their own keyboard input: canvas text editing,
+            // and any focused text field (panel number fields, the hex field in the
+            // color popover window). Otherwise Backspace would delete the selection.
+            if viewModel.isAnyObjectEditing || event.window?.firstResponder is NSText {
                 return event
             }
 
@@ -252,6 +480,19 @@ struct ContentView: View {
                     viewModel.deleteSelected()
                     return nil
                 }
+            }
+
+            // B pins/unpins the property panel. Like all quick keys this only runs
+            // when no text field or canvas text is being edited (checked above).
+            if modifiers.isEmpty, event.charactersIgnoringModifiers?.lowercased() == "b" {
+                showInspector.toggle()
+                return nil
+            }
+
+            // X toggles the toolbar lock (keep the tool active after drawing)
+            if modifiers.isEmpty, event.charactersIgnoringModifiers?.lowercased() == ToolbarView.lockKey {
+                toolLocked.toggle()
+                return nil
             }
 
             // Tool quick keys — single key without modifiers switches the active tool

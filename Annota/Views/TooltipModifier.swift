@@ -85,7 +85,11 @@ private final class TooltipWindow: NSPanel {
 
         // Position centered below the source view in screen coordinates
         let midX = rect.midX - size.width / 2
-        let originY = rect.minY - size.height - 4
+        var originY = rect.minY - size.height - 4
+        // Flip above the source view when there is no room below it (e.g. bottom toolbar)
+        if originY < parentWindow.frame.minY {
+            originY = rect.maxY + 4
+        }
         let origin = NSPoint(x: midX, y: originY)
 
         setFrame(NSRect(origin: origin, size: size), display: true)

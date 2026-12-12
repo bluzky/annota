@@ -75,6 +75,7 @@ targets:
         CURRENT_PROJECT_VERSION: "1"
         BUNDLE_LOADER: "$(TEST_HOST)"
         TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Annota.app/Contents/MacOS/Annota"
+        GENERATE_INFOPLIST_FILE: YES
     dependencies:
       - target: Annota
 
@@ -89,6 +90,7 @@ targets:
         MARKETING_VERSION: "1.0"
         CURRENT_PROJECT_VERSION: "1"
         TEST_TARGET_NAME: Annota
+        GENERATE_INFOPLIST_FILE: YES
     dependencies:
       - target: Annota
 

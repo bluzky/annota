@@ -32,7 +32,20 @@ class ToolAttributeStore: ObservableObject {
 
     /// Per-tool default overrides (merged on top of defaultAttributes)
     static let toolDefaultOverrides: [String: ObjectAttributes] = [
-        "tool:pencil": [ObjectAttributes.strokeWidth: 3.0 as CGFloat]
+        "tool:pencil": [ObjectAttributes.strokeWidth: 3.0 as CGFloat],
+        "tool:text": [ObjectAttributes.textBackgroundColor: NSNull()],
+        // Shape tools share one bucket; rectangles start with sharp corners
+        "category:shape": [ObjectAttributes.customAttributes: ["borderRadius": 0 as CGFloat]],
+        "tool:highlight": [
+            ObjectAttributes.strokeColor: Color.yellow,
+            ObjectAttributes.strokeWidth: HighlightTool.strokeWidth,
+        ],
+        "tool:stepNumber": [
+            ObjectAttributes.strokeColor: Color.red,
+            ObjectAttributes.textColor: Color.red,
+            ObjectAttributes.fillColor: Color.white,
+            ObjectAttributes.fillOpacity: 1.0 as CGFloat,
+        ],
     ]
 
     // MARK: - Key Resolution
@@ -74,6 +87,11 @@ class ToolAttributeStore: ObservableObject {
         var attrs = toolAttributes[storageKey] ?? Self.defaultAttributes
         attrs[key] = value
         toolAttributes[storageKey] = attrs
+    }
+
+    /// Forget stored attributes for a tool so it falls back to its defaults
+    func resetAttributes(for tool: DrawingTool) {
+        toolAttributes[attributeKey(for: tool)] = nil
     }
 
     /// Update a custom attribute within the customAttributes namespace
