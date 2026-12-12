@@ -111,10 +111,14 @@ struct ContentView: View {
             AppState.shared.canvasViewModel = viewModel
             attributeStore.sync(to: viewModel)
             viewModel.smartGuidesEnabled = settings.current.canvas.smartGuides
+            viewModel.snapToGrid = settings.current.canvas.snapToGrid
             installKeyMonitor()
         }
         .onChange(of: settings.current.canvas.smartGuides) { _, enabled in
             viewModel.smartGuidesEnabled = enabled
+        }
+        .onChange(of: settings.current.canvas.snapToGrid) { _, enabled in
+            viewModel.snapToGrid = enabled
         }
         .onChange(of: hasSelection) { _, selected in
             if !selected {
