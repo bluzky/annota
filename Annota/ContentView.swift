@@ -181,6 +181,13 @@ struct ContentView: View {
         guard count > 0, !toolLocked, tool != .select, tool != .hand else { return }
         // New objects get the highest zIndex, so they are last
         let newObjects = viewModel.objects.suffix(count)
+        // Only react to objects the active tool drew. E.g. a path finished because
+        // the user switched to the rectangle tool shouldn't pull them into Select.
+        // (Images have no tool: they come from the pixelate tool or a paste.)
+        let drawnByActiveTool = newObjects.allSatisfy { object in
+            PropertyPanelView.tool(for: object).map { $0 == tool } ?? true
+        }
+        guard drawnByActiveTool else { return }
         let ids = newObjects.map(\.id)
         if newObjects.contains(where: { $0.isEditing }) {
             pendingDrawnIds = ids
@@ -333,6 +340,8 @@ struct ContentView: View {
             keys.highlight: .highlight,
             keys.stepNumber: .stepNumber,
             keys.pixelate: .pixelate,
+            // Fixed (not in settings yet, so older settings files keep loading)
+            ToolbarView.pathKey: .path,
         ]
     }
 
@@ -388,6 +397,23 @@ struct ContentView: View {
             // color popover window). Otherwise Backspace would delete the selection.
             if viewModel.isAnyObjectEditing || event.window?.firstResponder is NSText {
                 return event
+            }
+
+            // A tool in the middle of a multi-click drawing (the path tool) gets
+            // Return / Escape / Backspace first, before Backspace deletes the selection
+            if let tool = toolRegistry.tool(for: viewModel.selectedTool),
+               tool.isInProgress(viewModel: viewModel),
+               event.modifierFlags.intersection(.deviceIndependentFlagsMask).subtracting(.shift).isEmpty {
+                let key: CanvasToolKey?
+                switch event.keyCode {
+                case 36, 76: key = .returnKey     // Return, keypad Enter
+                case 53: key = .escape
+                case 51, 117: key = .deleteBackward // Backspace, forward delete
+                default: key = nil
+                }
+                if let key, tool.handleKey(key, viewModel: viewModel) {
+                    return nil
+                }
             }
 
             let modifiers = event.modifierFlags.intersection(.deviceIndependentFlagsMask)

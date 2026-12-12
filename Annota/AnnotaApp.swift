@@ -68,6 +68,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         // Line, pencil, and text tools carry their own object registrations
         registry.register(LineTool.manifest)
         registry.register(PencilTool.manifest)
+        registry.register(PathTool.manifest)
         registry.register(TextTool.manifest)
 
         // Annotation tools
