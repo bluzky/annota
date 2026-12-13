@@ -342,7 +342,6 @@ struct ContentView: View {
             keys.hand: .hand,
             keys.text: .text,
             keys.shape: lastShapeTool,
-            keys.line: .line,
             keys.arrow: .arrow,
             keys.pencil: .pencil,
             keys.highlight: .highlight,

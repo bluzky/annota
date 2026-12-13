@@ -167,21 +167,6 @@ struct ToolsSettingsTab: View {
                     )
                 }
 
-                Section("Lines") {
-                    HStack {
-                        Text("Stroke Width")
-                        Spacer()
-                        TextField("", value: settings.binding(for: \.tools.line.strokeWidth), format: .number)
-                            .frame(width: 60)
-                            .multilineTextAlignment(.trailing)
-                    }
-
-                    ColorRow(
-                        label: "Stroke Color",
-                        hex: settings.binding(for: \.tools.line.strokeColor)
-                    )
-                }
-
                 Section("Text") {
                     HStack {
                         Text("Font Size")
@@ -274,7 +259,6 @@ struct KeyBindingsTab: View {
                     KeyRow(label: "Select", key: settings.binding(for: \.toolKeys.select))
                     KeyRow(label: "Hand", key: settings.binding(for: \.toolKeys.hand))
                     KeyRow(label: "Shape", key: settings.binding(for: \.toolKeys.shape))
-                    KeyRow(label: "Line", key: settings.binding(for: \.toolKeys.line))
                     KeyRow(label: "Arrow", key: settings.binding(for: \.toolKeys.arrow))
                     KeyRow(label: "Text", key: settings.binding(for: \.toolKeys.text))
                 }

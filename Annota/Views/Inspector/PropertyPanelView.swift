@@ -254,7 +254,8 @@ struct PropertyPanelView: View {
     /// become that tool's defaults for the next object drawn.
     static func tool(for object: AnyCanvasObject) -> DrawingTool? {
         if let shape = object.asType(ShapeObject.self) { return DrawingTool(id: shape.toolId) }
-        if let line = object.asType(LineObject.self) { return line.isArrow ? .arrow : .line }
+        // Lines are drawn with the Arrow tool (no heads = a plain line)
+        if object.asType(LineObject.self) != nil { return .arrow }
         if object.asType(PencilObject.self) != nil { return .pencil }
         if object.asType(PathObject.self) != nil { return .path }
         if object.asType(HighlightObject.self) != nil { return .highlight }
@@ -308,6 +309,15 @@ struct PropertyPanelView: View {
 
         Group {
             attributeGroups(context)
+            if objects.allSatisfy({ $0.asType(LineObject.self) != nil }) {
+                routingGroup(context, defaultRouting: nil)
+            }
+            // Arrows, and paths with open ends
+            if !objects.isEmpty, objects.allSatisfy({
+                $0.asType(LineObject.self) != nil || $0.asType(PathObject.self).map { !$0.isClosed } == true
+            }) {
+                arrowheadsGroup(context, defaults: nil)
+            }
         }
         .disabled(allLocked)
 
@@ -489,8 +499,15 @@ struct PropertyPanelView: View {
 
         attributeGroups(context)
 
+        if viewModel.selectedTool == .arrow {
+            routingGroup(context, defaultRouting: .straight)
+            arrowheadsGroup(context, defaults: (start: .none, end: .open))
+        } else if viewModel.selectedTool == .path {
+            arrowheadsGroup(context, defaults: (start: .none, end: .none))
+        }
+
         if let custom = tool.customToolControls(viewModel: viewModel) {
-            InspectorGroup("Arrowheads") {
+            InspectorGroup("Options") {
                 HStack(spacing: 8) { custom }
             }
         }
@@ -602,6 +619,93 @@ struct PropertyPanelView: View {
         if let stepFont = context.stepFont {
             // Number color follows the stroke color, so no separate text color here
             fontSizeGroup(size: stepFont.size, set: stepFont.setSize)
+        }
+    }
+
+    /// Straight, curved or elbow lines.
+    /// - Parameter defaultRouting: shown when the attributes have no routing
+    ///   (a tool's untouched defaults); nil means a mixed selection.
+    @ViewBuilder
+    private func routingGroup(_ context: AttributeContext, defaultRouting: LineRouting?) -> some View {
+        let custom = context.attributes[ObjectAttributes.customAttributes] as? [String: Any] ?? [:]
+        let routing = (custom[ArrowTool.CustomAttr.routing] as? String).flatMap(LineRouting.init(rawValue:)) ?? defaultRouting
+        let setRouting = { (value: LineRouting) in
+            var updated = custom
+            updated[ArrowTool.CustomAttr.routing] = value.rawValue
+            context.set(ObjectAttributes.customAttributes, updated)
+        }
+
+        InspectorGroup("Route") {
+            HStack(spacing: 6) {
+                ChoiceButton(help: "Straight", isSelected: routing == .straight, action: { setRouting(.straight) }) {
+                    Path { p in
+                        p.move(to: CGPoint(x: 1, y: 13))
+                        p.addLine(to: CGPoint(x: 13, y: 1))
+                    }
+                    .stroke(lineWidth: 1.5)
+                    .frame(width: 14, height: 14)
+                }
+                ChoiceButton(help: "Curved", isSelected: routing == .curved, action: { setRouting(.curved) }) {
+                    Path { p in
+                        p.move(to: CGPoint(x: 1, y: 13))
+                        p.addCurve(to: CGPoint(x: 13, y: 1), control1: CGPoint(x: 1, y: 3), control2: CGPoint(x: 11, y: 13))
+                    }
+                    .stroke(lineWidth: 1.5)
+                    .frame(width: 14, height: 14)
+                }
+                ChoiceButton(help: "Elbow", isSelected: routing == .elbow, action: { setRouting(.elbow) }) {
+                    Path { p in
+                        p.move(to: CGPoint(x: 1, y: 13))
+                        p.addLine(to: CGPoint(x: 7, y: 13))
+                        p.addLine(to: CGPoint(x: 7, y: 1))
+                        p.addLine(to: CGPoint(x: 13, y: 1))
+                    }
+                    .stroke(lineWidth: 1.5)
+                    .frame(width: 14, height: 14)
+                }
+            }
+        }
+    }
+
+    /// Start and end arrowheads. None on both ends makes a plain line.
+    /// - Parameter defaults: shown when the attributes have no arrowheads
+    ///   (a tool's untouched defaults); nil means a mixed selection.
+    @ViewBuilder
+    private func arrowheadsGroup(_ context: AttributeContext, defaults: (start: ArrowHead, end: ArrowHead)?) -> some View {
+        let custom = context.attributes[ObjectAttributes.customAttributes] as? [String: Any] ?? [:]
+        let start = (custom["startArrowHead"] as? String).flatMap(ArrowHead.init(rawValue:)) ?? defaults?.start
+        let end = (custom["endArrowHead"] as? String).flatMap(ArrowHead.init(rawValue:)) ?? defaults?.end
+        let set = { (key: String, head: ArrowHead) in
+            var updated = custom
+            updated[key] = head.rawValue
+            // Keep the other end explicit, so a tool's default (e.g. open end) isn't lost
+            if let defaults {
+                if updated["startArrowHead"] == nil { updated["startArrowHead"] = defaults.start.rawValue }
+                if updated["endArrowHead"] == nil { updated["endArrowHead"] = defaults.end.rawValue }
+            }
+            context.set(ObjectAttributes.customAttributes, updated)
+        }
+
+        InspectorGroup("Arrowheads") {
+            VStack(alignment: .leading, spacing: 6) {
+                arrowheadRow(label: "Start", current: start, pointsRight: false) { set("startArrowHead", $0) }
+                arrowheadRow(label: "End", current: end, pointsRight: true) { set("endArrowHead", $0) }
+            }
+        }
+    }
+
+    private func arrowheadRow(label: String, current: ArrowHead?, pointsRight: Bool, select: @escaping (ArrowHead) -> Void) -> some View {
+        HStack(spacing: 4) {
+            Text(label)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .frame(width: 32, alignment: .leading)
+            ForEach(ArrowHead.allCases, id: \.self) { head in
+                ChoiceButton(help: "\(label): \(head.rawValue.capitalized)", isSelected: current == head, action: { select(head) }) {
+                    ArrowheadIcon(head: head)
+                        .scaleEffect(x: pointsRight ? 1 : -1, y: 1)
+                }
+            }
         }
     }
 
@@ -774,5 +878,50 @@ struct PropertyPanelView: View {
             dash: option == .dashed ? [4, 3] : option == .dotted ? [0.5, 3] : []
         ))
         .frame(width: 16, height: 2)
+    }
+}
+
+
+/// A short line ending in an arrowhead style, pointing right
+private struct ArrowheadIcon: View {
+    let head: ArrowHead
+
+    var body: some View {
+        Canvas { ctx, size in
+            let y = size.height / 2
+            let tip = CGPoint(x: size.width - 1, y: y)
+            let lineEnd: CGFloat = head == .none || head == .open ? tip.x : tip.x - 6
+            var line = Path()
+            line.move(to: CGPoint(x: 1, y: y))
+            line.addLine(to: CGPoint(x: lineEnd, y: y))
+            ctx.stroke(line, with: .foreground, lineWidth: 1.5)
+
+            var shape = Path()
+            switch head {
+            case .none:
+                return
+            case .open:
+                shape.move(to: CGPoint(x: tip.x - 5, y: y - 4))
+                shape.addLine(to: tip)
+                shape.addLine(to: CGPoint(x: tip.x - 5, y: y + 4))
+                ctx.stroke(shape, with: .foreground, lineWidth: 1.5)
+                return
+            case .filled:
+                shape.move(to: tip)
+                shape.addLine(to: CGPoint(x: tip.x - 7, y: y - 4))
+                shape.addLine(to: CGPoint(x: tip.x - 7, y: y + 4))
+                shape.closeSubpath()
+            case .circle:
+                shape.addEllipse(in: CGRect(x: tip.x - 7, y: y - 3.5, width: 7, height: 7))
+            case .diamond:
+                shape.move(to: tip)
+                shape.addLine(to: CGPoint(x: tip.x - 4, y: y - 3.5))
+                shape.addLine(to: CGPoint(x: tip.x - 8, y: y))
+                shape.addLine(to: CGPoint(x: tip.x - 4, y: y + 3.5))
+                shape.closeSubpath()
+            }
+            ctx.fill(shape, with: .foreground)
+        }
+        .frame(width: 18, height: 14)
     }
 }
