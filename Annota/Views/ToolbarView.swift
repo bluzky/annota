@@ -30,7 +30,6 @@ struct ToolbarView: View {
             toolButton(.select, icon: "pointer.arrow", label: "Select", key: keys.select)
             toolButton(.hand, icon: "hand.raised", label: "Hand", key: keys.hand)
             shapePickerButton
-            toolButton(.line, icon: "line.diagonal", label: "Line", key: keys.line)
             toolButton(.arrow, icon: "arrow.right", label: "Arrow", key: keys.arrow)
             toolButton(.path, icon: "point.topleft.down.to.point.bottomright.curvepath", label: "Path", key: Self.pathKey)
             toolButton(.pencil, icon: "pencil", label: "Freehand", key: keys.pencil)
